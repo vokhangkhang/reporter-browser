@@ -1,6 +1,11 @@
 node_modules/
 .local/
 reports/
+plan/
+lighthouse-results/
+perf-results/
+comparison-results/
+plan/results/
 reporter.config.local.json
 reporter.config.*.local.json
 .env
@@ -9,6 +14,8 @@ reporter.config.*.local.json
 *.log
 *.har
 *.trace
+__pycache__/
+*.pyc
 playwright-report/
 test-results/
 .codex/

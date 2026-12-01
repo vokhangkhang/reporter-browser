@@ -18,6 +18,7 @@
     "pm:ui": "node scripts/pm-ui.mjs",
     "pm:sprints:ui": "node scripts/pm-sprints-ui.mjs",
     "pm:report": "node scripts/pm-report-sprints.mjs",
+    "present:play": "node scripts/present-play.mjs",
     "demo": "node scripts/demo.mjs",
     "test": "node --test",
     "share:check": "node scripts/prepare-github.mjs --check",

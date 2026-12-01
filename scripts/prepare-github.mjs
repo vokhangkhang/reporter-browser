@@ -8,6 +8,7 @@ const sourceDirs = ['scripts', 'docs', 'examples', 'tests', '.github'];
 const files = [...topFiles];
 async function walk(dir) {
   for (const entry of await readdir(resolve(root, dir), { withFileTypes: true })) {
+    if (entry.name === '__pycache__' || entry.name.endsWith('.pyc')) continue;
     const path = `${dir}/${entry.name}`;
     if (entry.isSymbolicLink()) throw new Error(`Refusing symlink: ${path}`);
     if (entry.isDirectory()) await walk(path);
@@ -32,7 +33,7 @@ try {
   const secretPatterns = [ /xox[baprs]-[a-zA-Z0-9-]{10,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /AIza[0-9A-Za-z_-]{30,}/, /gh[pousr]_[a-zA-Z0-9]{20,}/ ];
   for (const file of files) {
     if ((await lstat(resolve(root, file))).isSymbolicLink()) throw new Error(`Refusing symlink: ${file}`);
-    if (!/\.(md|mjs|json|ya?ml)$/.test(file) && !topFiles.includes(file)) throw new Error(`Unexpected public file type: ${file}`);
+    if (!/\.(md|mjs|ps1|py|json|ya?ml)$/.test(file) && !topFiles.includes(file)) throw new Error(`Unexpected public file type: ${file}`);
     const text = await readFile(resolve(root, file), 'utf8');
     if (privateValues.some(value => text.toLowerCase().includes(value.toLowerCase())) || secretPatterns.some(pattern => pattern.test(text))) throw new Error(`Potential private data in ${file}; review before sharing.`);
   }
