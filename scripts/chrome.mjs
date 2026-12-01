@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline/promises';
-import { loadConfig, localEndpoint } from './lib/config.mjs';
+import { loadConfig, localEndpoint, localPath } from './lib/config.mjs';
 const config = await loadConfig();
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -45,9 +45,8 @@ async function discoverEndpoint() {
 }
 
 async function saveResult(result) {
-  await mkdir(resolve(root, '.local'), { recursive: true });
-  await writeFile(resolve(root, '.local', 'last-chrome-check.json'), JSON.stringify(result, null, 2) + '\n');
-  await writeFile(resolve(root, '.local', `chrome-${mode}-result.json`), JSON.stringify(result, null, 2) + '\n');
+  await mkdir(localPath('.local/diagnostics'), { recursive: true });
+  await writeFile(localPath(`.local/diagnostics/chrome-${mode}.json`), JSON.stringify(result, null, 2) + '\n');
   console.log(JSON.stringify(result, null, 2));
 }
 

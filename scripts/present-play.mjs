@@ -1,17 +1,18 @@
 import {chromium} from 'playwright';
-import {readFile, mkdir, unlink} from 'node:fs/promises';
+import {readFile, mkdir, unlink, writeFile} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {dirname, resolve} from 'node:path';
 import readline from 'node:readline/promises';
 import process from 'node:process';
 import {stdin as input, stdout as output} from 'node:process';
-import {loadConfig} from './lib/config.mjs';
+import {loadConfig, localPath} from './lib/config.mjs';
 
 const config = await loadConfig();
 const args = parseArgs(process.argv.slice(2));
 if (!args.plan) {
-  console.error('Usage: npm.cmd run present:play -- --plan plan/demo-plan.json [--windows-recording] [--no-confirm]');
+  console.error('Usage: npm.cmd run present:play -- --plan .local/plans/presentations/demo-presentation.json [--windows-recording] [--no-confirm]');
   process.exit(2);
 }
 
@@ -26,6 +27,9 @@ const defaultSpeechRate = config.tts?.defaultRate ?? 0;
 const recorderScript = resolve(dirname(fileURLToPath(import.meta.url)), 'windows-recorder.ps1');
 const rl = readline.createInterface({input, output});
 const metrics = {startedAt: new Date().toISOString(), utterances: [], steps: [], recording: Boolean(args.windowsRecording)};
+const runId = `${metrics.startedAt.replace(/[:.]/g, '-')}-${randomUUID()}`;
+const runDir = localPath(`.local/evidence/presentations/${runId}`);
+const metricsPath = args.metrics ? resolve(args.metrics) : resolve(runDir, 'metrics.json');
 let browser;
 let context;
 let page;
@@ -267,7 +271,7 @@ async function executeStep(step, index) {
                 resourceCount: resources.length,
               };
             });
-            const screenshotPath = resolve(step.screenshotDir ?? 'plan/results/sitemap-comparison', `${origin.name}-${String(results.length + 1).padStart(3, '0')}.png`);
+            const screenshotPath = resolve(step.screenshotDir ?? resolve(runDir, `sitemap-${index + 1}`), `${origin.name}-${String(results.length + 1).padStart(3, '0')}.png`);
             await mkdir(dirname(screenshotPath), {recursive: true});
             await page.screenshot({path: screenshotPath, fullPage: false});
             results.push({origin: origin.name, route, status: response?.status() ?? null, durationMs: Date.now() - startedAt, screenshotPath, ...pageData});
@@ -371,7 +375,7 @@ async function executeStep(step, index) {
             resourceCount: resources.length,
           };
         });
-        const screenshotPath = resolve(step.screenshotDir ?? 'plan/results/guided-comparison', `${origin.name}-${routeSlug(route)}.png`);
+        const screenshotPath = resolve(step.screenshotDir ?? resolve(runDir, `guided-${index + 1}`), `${origin.name}-${routeSlug(route)}.png`);
         await mkdir(dirname(screenshotPath), {recursive: true});
         await page.screenshot({path: screenshotPath, fullPage: false});
         return {origin: origin.name, route, status: response?.status() ?? null, screenshotPath, serverHtml, stability, scrollMetrics, initialHtml, renderedHtml, ...data};
@@ -400,10 +404,13 @@ async function executeStep(step, index) {
     case 'wait':
       await page.waitForTimeout(step.ms ?? 1000);
       break;
-    case 'screenshot':
-      await mkdir(resolve(step.path, '..'), {recursive: true});
-      await page.screenshot({path: resolve(step.path), fullPage: step.fullPage ?? true});
+    case 'screenshot': {
+      const screenshotPath = resolve(step.path ?? resolve(runDir, `step-${index + 1}.png`));
+      await mkdir(dirname(screenshotPath), {recursive: true});
+      await page.screenshot({path: screenshotPath, fullPage: step.fullPage ?? true});
+      extraMetrics = {screenshotPath};
       break;
+    }
     default:
       throw new Error(`Unsupported action at step ${index + 1}: ${step.action}`);
   }
@@ -414,7 +421,7 @@ async function executeStep(step, index) {
 try {
   if (args.playwrightVideo) {
     browser = await chromium.launch({headless: false, executablePath: config.chrome.executablePath});
-    context = await browser.newContext({recordVideo: {dir: resolve(args.videoDir ?? 'plan/results/video')}});
+    context = await browser.newContext({recordVideo: {dir: resolve(args.videoDir ?? resolve(runDir, 'video'))}});
   } else {
     browser = await chromium.connectOverCDP(config.chrome.cdpUrl, {timeout: 20000});
     context = browser.contexts()[0];
@@ -428,26 +435,25 @@ try {
   await present(plan.intro, plan.speechRate ?? args.speechRate ?? defaultSpeechRate);
   for (const [index, step] of (plan.steps ?? []).entries()) await executeStep(step, index);
   await present(plan.outro, plan.speechRate ?? args.speechRate ?? defaultSpeechRate);
-  metrics.finishedAt = new Date().toISOString();
-  if (args.playwrightVideo) {
-    const video = page.video();
-    await page.close();
-    page = undefined;
-    if (video) metrics.videoPath = await video.path();
-  }
-  if (args.metrics) {
-    await mkdir(dirname(resolve(args.metrics)), {recursive: true});
-    await import('node:fs/promises').then(fs => fs.writeFile(resolve(args.metrics), JSON.stringify(metrics, null, 2)));
-  }
-  console.log(JSON.stringify({ok: true, steps: metrics.steps.length, utterances: metrics.utterances.length, metrics: args.metrics ?? null}, null, 2));
 } catch (error) {
   metrics.error = error.message;
   console.error(`Presentation failed: ${error.message}`);
   process.exitCode = 1;
 } finally {
+  metrics.finishedAt = new Date().toISOString();
   if (recordingStarted) await runPowerShell(recorderScript, ['-Action', 'stop']).catch(error => console.warn(`Could not stop Windows recording: ${error.message}`));
+  const video = args.playwrightVideo ? page?.video() : undefined;
   await page?.close().catch(() => {});
-  await context?.close().catch(() => {});
+  if (args.playwrightVideo) await context?.close().catch(() => {});
   await browser?.close().catch(() => {});
   rl.close();
+  try {
+    if (video) metrics.videoPath = await video.path();
+    await mkdir(dirname(metricsPath), {recursive: true});
+    await writeFile(metricsPath, JSON.stringify(metrics, null, 2));
+    console.log(JSON.stringify({ok: !metrics.error, steps: metrics.steps.length, utterances: metrics.utterances.length, metrics: metricsPath}, null, 2));
+  } catch (error) {
+    console.error(`Could not save presentation metrics: ${error.message}`);
+    process.exitCode = 1;
+  }
 }

@@ -1,13 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, mkdtemp, readdir, rmdir, unlink } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
-import { root } from '../scripts/lib/config.mjs';
+import { basename, join, resolve } from 'node:path';
+import { localPath, root } from '../scripts/lib/config.mjs';
 
-test('new-user CLI creates a report without any real account or old snapshot', async () => {
-  const folder = `.local/cli-test-${process.pid}-${Date.now()}`;
-  await mkdir(resolve(root, folder), { recursive: true });
+test('new-user CLI creates a report without any real account or old snapshot', async t => {
+  const tempRoot = localPath('.local/tmp');
+  await mkdir(tempRoot, { recursive: true });
+  const testDir = await mkdtemp(join(tempRoot, 'cli-test-'));
+  const folder = `.local/tmp/${basename(testDir)}`;
+  t.after(async () => {
+    for (const name of await readdir(testDir)) await unlink(join(testDir, name));
+    await rmdir(testDir);
+  });
   const config = JSON.parse(await readFile(resolve(root, 'reporter.config.example.json'), 'utf8'));
   for (const source of ['pm', 'slack', 'drive']) {
     const target = `${folder}/${source}.json`;

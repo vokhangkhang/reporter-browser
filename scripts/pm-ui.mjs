@@ -13,8 +13,8 @@ try {
   await page.waitForFunction(() => document.title.trim().length > 0, undefined, { timeout: 10000 });
   const result = { checkedAt: new Date().toISOString(), requestedUrl: config.pm.origin,
     finalUrl: page.url(), title: await page.title(), httpStatus: response?.status() ?? null };
-  await mkdir(localPath('.local/results'), { recursive: true });
-  await writeFile(localPath('.local/results/pm-ui.json'), JSON.stringify(result, null, 2));
+  await mkdir(localPath('.local/diagnostics'), { recursive: true });
+  await writeFile(localPath('.local/diagnostics/pm-ui.json'), JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result, null, 2));
   console.log('A title check does not confirm login or access to the project.');
   if (!response?.ok()) process.exitCode = 1;

@@ -68,10 +68,10 @@ Lưu snapshot thật, rồi sửa `reporter.config.local.json`:
 {
   "report": {
     "period": "2026-10",
-    "pmSnapshot": ".local/pm-sprints-ui.json",
-    "slackSnapshot": ".local/slack.snapshot.json",
-    "driveSnapshot": ".local/drive.snapshot.json",
-    "output": ".local/reports/report.md"
+    "pmSnapshot": ".local/snapshots/demo-project/2026-10/sprint-1/pm.json",
+    "slackSnapshot": ".local/snapshots/demo-project/2026-10/sprint-1/slack.json",
+    "driveSnapshot": ".local/snapshots/demo-project/2026-10/sprint-1/drive.json",
+    "output": ".local/reports/demo-project/2026-10/sprint-1.md"
   }
 }
 ```

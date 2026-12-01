@@ -1,0 +1,9 @@
+{
+  "name": "Demo presentation",
+  "baseUrl": "https://example.com",
+  "intro": "Bắt đầu chạy kịch bản mẫu.",
+  "steps": [
+    { "action": "goto", "url": "/" },
+    { "action": "screenshot" }
+  ]
+}

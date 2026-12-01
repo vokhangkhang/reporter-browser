@@ -9,13 +9,13 @@ npm.cmd run share:check
 npm.cmd run share:prepare
 ```
 
-Lệnh cuối tạo **`.local/github-ready/`**, chỉ gồm danh sách mã nguồn, tài liệu, dữ liệu giả, tests và CI đã kiểm tra.
+Lệnh cuối tạo **`.local/exports/github-ready/`**, chỉ gồm danh sách mã nguồn, tài liệu, dữ liệu giả, tests và CI đã kiểm tra.
 Không lấy `.local/`, `reports/`, cấu hình cá nhân, Chrome profile, backup hay dữ liệu Slack/Drive thật.
 Script kiểm tra một số dạng token và thông tin nội bộ đang có trong cấu hình cá nhân; đây không phải công cụ dò mọi bí mật. Xem lại danh sách và nội dung trước khi publish.
 Nếu thư mục đích đã có, script từ chối ghi đè; tạo bản mới:
 
 ```powershell
-npm.cmd run share:prepare -- --dest .local/github-ready-v2
+npm.cmd run share:prepare -- --dest .local/exports/github-ready-v2
 ```
 
 Không upload nguyên folder workspace hoặc nén toàn bộ folder rồi đưa lên GitHub.
@@ -28,7 +28,7 @@ Tạo repository trống tên `reporter-browser` trên GitHub, không khởi t�
 Chọn Public nếu muốn mọi người đọc được, hoặc Private nếu chỉ chia sẻ trong nhóm.
 
 ```powershell
-cd .local/github-ready
+cd .local/exports/github-ready
 git init -b main
 git add .
 git diff --cached --stat

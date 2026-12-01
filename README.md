@@ -13,6 +13,16 @@ Phiên bản này dành cho **Windows 11, Node.js 22+ và Google Chrome**, bộ 
 **Clone repo không mang theo tài khoản, quyền truy cập hoặc connector.** Mỗi người tự đăng nhập PM và kết nối Slack/Drive trong môi trường Codex họ dùng.
 Không có MCP server hoặc Browser plugin trong repo. Script không tự đọc Slack/Drive hay upload báo cáo; các việc đó cần connector có sẵn trong phiên Codex, hoặc người dùng chuẩn bị snapshot thủ công.
 
+## Bắt đầu sau khi clone
+
+| Bạn muốn làm gì | Cần chuẩn bị |
+| --- | --- |
+| Chạy thử báo cáo với dữ liệu mẫu | Cài dependencies và chạy demo ở bước 1–3. Demo dùng nguồn giả và chạy offline. |
+| Lập báo cáo từ PM của mình | Tạo cấu hình riêng, đăng nhập PM trong Chrome automation và chọn đúng dự án, sprint, assignee ở bước 4–6. |
+| Đối chiếu thêm Slack và Drive | Dùng tài khoản của mình trong các connector, đọc đúng nguồn rồi lưu snapshot đã chuẩn hóa ở bước 7–8. |
+| Viết DAILY cá nhân | Điền `user.dailyCode`, kết nối Slack và làm theo [mẫu DAILY](docs/daily-format.md). |
+| Chạy kịch bản trình bày | Chuẩn bị kịch bản và tùy chọn giọng đọc theo [hướng dẫn Present Play](docs/present-play.md). |
+
 ## 1. Cài phần mềm
 
 Cài Git, Node.js bản 22 trở lên, Google Chrome và VS Code nếu muốn mở bằng editor.
@@ -44,9 +54,10 @@ Không cần chạy `npx playwright install`: chương trình dùng Google Chrom
 ```powershell
 npm.cmd run demo
 npm.cmd test
+npm.cmd run local:index
 ```
 
-Mở `.local/demo/report.md` để xem báo cáo mẫu. Dữ liệu giả có 3 task, 2 point đã điền, 1 task chưa có point; không kết nối hệ thống thật.
+Mở `.local/INDEX.md` rồi chọn `demo` để xem báo cáo mẫu. Index và các thư mục dữ liệu được tạo tại máy khi chạy `local:index`. Demo có 3 task giả, 2 task đã điền point và 1 task chưa điền.
 
 ## 4. Tạo và sửa cấu hình cá nhân
 
@@ -54,10 +65,11 @@ Mở `.local/demo/report.md` để xem báo cáo mẫu. Dữ liệu giả có 3 
 npm.cmd run setup
 ```
 
-Mở `reporter.config.local.json`. Lệnh setup không ghi đè file đã có.
+`setup` sao chép [cấu hình mẫu](reporter.config.example.json) thành `reporter.config.local.json` nếu file chưa tồn tại. Mở file local và thay các giá trị demo bằng cấu hình của bạn. Trong JSON, viết đường dẫn Windows bằng dấu `/` hoặc dùng `\\` cho mỗi dấu gạch chéo ngược.
 
 | Trường | Cần điền |
 |---|---|
+| `user.dailyCode` | Điền mã DAILY của chính bạn khi dùng luồng DAILY. Có thể để chuỗi rỗng nếu chỉ chạy báo cáo. |
 | `chrome.executablePath` | Đường dẫn Chrome trên máy |
 | `chrome.cdpUrl` | Mặc định `http://127.0.0.1:9223`; đổi sang cổng localhost trống nếu xung đột |
 | `chrome.profilePath` | Giữ `.local/chrome-automation`; không trỏ vào profile cá nhân |
@@ -68,11 +80,14 @@ Mở `reporter.config.local.json`. Lệnh setup không ghi đè file đã có.
 | `pm.pointField` | Tên chính xác custom field, ví dụ `Point` |
 | `pm.doneStatuses` | Danh sách trạng thái nghiệm thu chính xác, mặc định `["Done"]` |
 | `report.period` | Kỳ đối chiếu daily `YYYY-MM`; không tự biến tổng sprint thành tổng hoàn thành tháng |
+| `report.pmSnapshot` | Đích ghi của bộ đọc PM, ví dụ `.local/snapshots/demo-project/2026-10/sprint-1/pm.json`. Thay dự án, kỳ và phạm vi theo cấu hình thực tế. |
 | `report.slackSnapshot`, `report.driveSnapshot` | Giữ `null` khi chưa thu thập; xem bước 8 để bật đối chiếu |
-| `sources.*` | URL kênh Slack, Slack user ID (để trống nếu toàn nhóm), URL folder Drive để Codex biết nguồn cần đọc |
+| `report.output` | Đích báo cáo `.md`, ví dụ `.local/reports/demo-project/2026-10/sprint-1.md`. Script tạo thêm `.md.json` cùng tên. |
+| `sources.slackChannelUrl`, `sources.slackUserId` | URL kênh và ID thành viên Slack để giới hạn nguồn. Chỉ để trống ID nếu phạm vi thực sự là toàn nhóm. |
+| `sources.driveFolderUrl` | URL thư mục Drive chứa báo cáo cần đối chiếu. |
+| `tts` | Chỉ dùng khi chạy trình bày. Xem [cách đặt Python, engine, giọng đọc và tốc độ](docs/present-play.md). |
 
-Các đường dẫn snapshot và output phải nằm trong `.local/`.
-Có thể chọn file cấu hình khác bằng biến môi trường PowerShell `$env:REPORTER_CONFIG = 'reporter.config.team.local.json'`.
+Đặt snapshot và báo cáo dưới `.local/` theo dự án, kỳ và phạm vi. Xem [quy tắc lưu và dọn file local](docs/local-data.md) để chọn đường dẫn.
 File cấu hình không phải nơi lưu token/mật khẩu. `sources` chỉ là thông tin chỉ dẫn cho Codex, không tự cấp quyền hay tạo kết nối.
 
 Kiểm tra cấu hình và đường dẫn Chrome:
@@ -80,6 +95,22 @@ Kiểm tra cấu hình và đường dẫn Chrome:
 ```powershell
 npm.cmd run doctor
 ```
+
+### Dùng nhiều cấu hình trên cùng máy
+
+Giữ riêng cấu hình cho từng dự án hoặc phạm vi, ví dụ `reporter.config.demo-project.local.json`. Tạo file một lần từ mẫu, chỉnh nội dung rồi chạy các lệnh trong PowerShell đang chọn file đó.
+
+```powershell
+$reporterProfile = 'reporter.config.demo-project.local.json'
+if (-not (Test-Path -LiteralPath $reporterProfile)) {
+    Copy-Item -LiteralPath reporter.config.example.json -Destination $reporterProfile
+}
+# Mở và chỉnh file cấu hình trước khi chạy doctor.
+$env:REPORTER_CONFIG = $reporterProfile
+npm.cmd run doctor
+```
+
+`REPORTER_CONFIG` áp dụng cho cửa sổ PowerShell hiện tại và các lệnh chạy từ đó. Khi dùng terminal khác, đặt lại biến ở terminal đó. Dùng `Remove-Item Env:REPORTER_CONFIG -ErrorAction SilentlyContinue` để trở về `reporter.config.local.json`. `setup` luôn tạo file mặc định. Mỗi cấu hình dùng đường dẫn snapshot và báo cáo riêng nếu khác dự án, kỳ, sprint hoặc bộ lọc người.
 
 ## 5. Mở Chrome automation và đăng nhập PM
 
@@ -112,12 +143,12 @@ Các tab có sẵn và Chrome cá nhân được giữ nguyên.
 
 ```powershell
 npm.cmd run pm:sprints:ui
-npm.cmd run pm:report
+if ($LASTEXITCODE -eq 0) { npm.cmd run pm:report }
 ```
 
 Lệnh đầu đọc đủ card theo số open + closed trên từng board, lọc assignee, mở các tab task để đọc custom fields rồi đóng các tab tự tạo.
-Kết quả mặc định: `.local/pm-sprints-ui.json`. Lỗi kết nối/đọc không đủ sẽ giữ `complete:false` và trả exit code 1; không dùng dữ liệu đó để chốt tổng.
-Lệnh thứ hai tạo `.local/reports/report.md` và `.local/reports/report.md.json` theo cấu hình.
+Lệnh đầu ghi vào `report.pmSnapshot`, ví dụ `.local/snapshots/demo-project/2026-10/sprint-1/pm.json`. Lỗi kết nối/đọc không đủ sẽ giữ `complete:false` và trả exit code 1; không dùng dữ liệu đó để chốt tổng.
+Lệnh thứ hai ghi `report.output`, ví dụ `.local/reports/demo-project/2026-10/sprint-1.md`, kèm file `.md.json` cùng thư mục.
 
 Trước mỗi kỳ, sửa period/sprints/assignee và thu thập lại PM. Script kiểm tra metadata phạm vi, tránh dùng snapshot của dự án hoặc người khác.
 Bộ đọc phụ thuộc DOM Taiga; PM khác giao diện cần adapter riêng. Không gọi API PM trực tiếp, không bấm sửa/lưu task.
@@ -168,6 +199,26 @@ Script chỉ tổng hợp task/point và đối chiếu các snapshot; phần nh
 Muốn ghi báo cáo lên Drive, yêu cầu rõ **tạo mới hay cập nhật file nào**, cung cấp link đích và phạm vi.
 Codex dùng connector tương ứng để ghi và đọc lại kiểm chứng. `pm:report` chỉ ghi file tại máy.
 
+## Tra cứu và cập nhật dữ liệu local
+
+Mở `.local/INDEX.md` trước, rồi theo `INDEX.md` của nhóm dữ liệu, dự án, kỳ hoặc phạm vi. Index của từng thư mục có mục đích, link vào file và ghi chú về đầu vào cần đọc, bản lịch sử hoặc dữ liệu chưa đủ. Xác minh số liệu trong file nguồn được chỉ ra.
+
+| Loại dữ liệu | Vị trí và tên file |
+| --- | --- |
+| Snapshot PM, Slack, Drive | `.local/snapshots/<project>/<YYYY-MM>/<scope>/{pm,slack,drive}.json` |
+| Kế hoạch hoặc bản nháp | `.local/plans/<project>/<YYYY-MM>/<chu-de>-YYYY-MM-DD.md` |
+| Báo cáo | `.local/reports/<project>/<YYYY-MM>/<scope>.md` và `.md.json` nếu có số liệu đi kèm |
+| Bằng chứng và biên nhận | `.local/evidence/<project>/<YYYY-MM>/<work-item>/<noi-dung>-YYYY-MM-DD.json` hoặc ảnh theo lần chạy |
+| Dữ liệu lịch sử và file tạm | `.local/archive/<batch>/` cho lịch sử, `.local/tmp/<run-id>/` cho file dùng trong lần chạy |
+
+Dùng `kebab-case` cho tên mới, giữ slug dự án trong đường dẫn và chọn phạm vi riêng khi bộ lọc khác nhau. Ưu tiên sửa file hiện có khi vẫn cùng loại, dự án, kỳ và phạm vi. Khi đổi vị trí hoặc thay tài liệu, sửa config và các link liên quan. Sau khi thêm, đổi tên, di chuyển hoặc xóa file, cập nhật danh mục bằng lệnh sau:
+
+```powershell
+npm.cmd run local:index
+```
+
+Ghi mục đích, phạm vi, nguồn và giới hạn trong phần ghi chú của `INDEX.md`. Lệnh cập nhật danh mục tự sinh từ tên file và thư mục, giữ các ghi chú này. Xem [quy tắc cấu trúc, định dạng và dọn file](docs/local-data.md) để biết mẫu cụ thể.
+
 ## Dùng lại mỗi ngày hoặc mỗi tháng
 
 1. Mở folder repo và Codex.
@@ -197,7 +248,7 @@ Codex dùng connector tương ứng để ghi và đọc lại kiểm chứng. `
 ## Chia sẻ và phát triển
 
 Xem [hướng dẫn đưa lên GitHub](docs/publish.md). Lệnh `share:prepare` tạo bản nguồn sạch theo danh sách được phép, không lấy dữ liệu làm việc.
-Dữ liệu thật nằm dưới `.local/`; các báo cáo cũ dưới `reports/` cũng bị Git bỏ qua.
+Dữ liệu thật nằm dưới `.local/`. Git cũng bỏ qua hai đường dẫn cũ `plan/` và `reports/`.
 Đừng chia sẻ cả folder workspace, profile Chrome, file HAR, token hoặc snapshot nội bộ.
 
 ```powershell

@@ -1,4 +1,7 @@
 {
+  "user": {
+    "dailyCode": ""
+  },
   "chrome": {
     "executablePath": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
     "profilePath": ".local/chrome-automation",
@@ -14,10 +17,10 @@
   },
   "report": {
     "period": "2026-10",
-    "pmSnapshot": ".local/pm-sprints-ui.json",
+    "pmSnapshot": ".local/snapshots/demo-project/2026-10/sprint-1/pm.json",
     "slackSnapshot": null,
     "driveSnapshot": null,
-    "output": ".local/reports/report.md"
+    "output": ".local/reports/demo-project/2026-10/sprint-1.md"
   },
   "sources": {
     "slackChannelUrl": "",

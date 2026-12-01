@@ -41,7 +41,7 @@ try {
   console.log(`Reviewed ${files.length} public files:\n${files.join('\n')}`);
   if (!process.argv.includes('--check')) {
     const index = process.argv.indexOf('--dest');
-    const destination = localPath(index < 0 ? '.local/github-ready' : process.argv[index + 1]);
+    const destination = localPath(index < 0 ? '.local/exports/github-ready' : process.argv[index + 1]);
     // Refuse an existing destination rather than retain old unreviewed files.
     await mkdir(dirname(destination), { recursive: true });
     await mkdir(destination, { recursive: false });
